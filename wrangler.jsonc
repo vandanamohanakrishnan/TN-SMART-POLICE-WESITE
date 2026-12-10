@@ -1,0 +1,36 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tn-smart-police",
+  "main": "worker/index.js",
+  "compatibility_date": "2025-09-01",
+  "observability": { "enabled": true },
+
+  // `wrangler deploy` (and `wrangler dev`) build the React app first, so one command does everything.
+  "build": { "command": "npm run build" },
+
+  // Serves the built React app and sends API/WebSocket paths to the Worker first.
+  "assets": {
+    "directory": "./frontend/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/ws/*", "/health"]
+  },
+
+  // D1 database. Wrangler creates it automatically on first `wrangler deploy`;
+  // tables and seed data are created by the Worker on the first request.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "tn-smart-police-db" }
+  ],
+
+  // Live dashboard refresh over WebSockets.
+  "durable_objects": {
+    "bindings": [{ "name": "HUB", "class_name": "DashboardHub" }]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["DashboardHub"] }
+  ],
+
+  "vars": {
+    "ACCESS_TOKEN_MINUTES": "60"
+  }
+}
